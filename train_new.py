@@ -149,26 +149,26 @@ def main():
             teacher_output, teacher_output_b, teacher_output_s = teacher(train_batch_sourcecode_x,
                                                                          train_batch_bytecode_x)
 
-            teacher_output = torch.argmax(teacher_output, dim=1, keepdim=False).float()
+            # teacher_output = torch.argmax(teacher_output, dim=1, keepdim=False).float()
             # student_predict = torch.argmax(student_predict, dim=1, keepdim=False).float()
 
-            train_batch_y = train_batch_y.reshape(-1, 1)
+            train_batch_y = train_batch_y.long().reshape(-1)
             # print(train_batch_y.shape)
 
             #
             teacher_loss = \
-                Tgtl * F.binary_cross_entropy(teacher_output, train_batch_y) + \
+                Tgtl * F.cross_entropy(teacher_output, train_batch_y) + \
                 Tbsl * F.mse_loss(teacher_output_s, student_predict_transformed) + \
                 Tbbl * F.mse_loss(teacher_output_b, student_predict_inter_rep)
                 # Tmll * F.binary_cross_entropy(teacher_output, student_predict.detach()) + \
 
             # student 2
             student_output, student_predict_inter_rep, student_output_transformed = student(train_batch_bytecode_x)
-            student_output = torch.argmax(student_output, dim=1, keepdim=False).float()
+            # student_output = torch.argmax(student_output, dim=1, keepdim=False).float()
             # teacher_predict = torch.argmax(teacher_predict, dim=1, keepdim=False).float()
 
             student_loss = \
-                Sgtl * F.binary_cross_entropy(student_output, train_batch_y) + \
+                Sgtl * F.cross_entropy(student_output, train_batch_y) + \
                 Sbsl * F.mse_loss(student_output_transformed, teacher_predict_s) + \
                 Sbbl * F.mse_loss(student_predict_inter_rep, teacher_predict_b)
                # Smll * F.binary_cross_entropy(student_output, teacher_predict.detach()) + \
@@ -185,10 +185,10 @@ def main():
             student_optimizer.step()
 
         print('teacher loss weights: ground_truth_loss: ({:.6f}), mutual_learning_loss: ({:.6f}), '
-              'binary_binary_loss: ({:.6f}), binary_source_loss: ({:.6f})'.format(Tgtl, Tmll, Tbbl, Tbsl)
+              'binary_binary_loss: ({:.6f}), binary_source_loss: ({:.6f})'.format(Tgtl.item(), Tmll.item(), Tbbl.item(), Tbsl.item())
               )
         print('student loss weights: ground_truth_loss: ({:.6f}), mutual_learning_loss: ({:.6f}), '
-              'binary_binary_loss: ({:.6f}), binary_source_loss: ({:.6f})'.format(Sgtl, Smll, Sbbl, Sbsl)
+              'binary_binary_loss: ({:.6f}), binary_source_loss: ({:.6f})'.format(Sgtl.item(), Smll.item(), Sbbl.item(), Sbsl.item())
               )
         print('Train Epoch: {}, Teacher Loss: {:.6f}, Student Loss: {:.6f}'.format(
             epoch + 1, teacher_loss.item(), student_loss.item()))
@@ -215,21 +215,22 @@ def main():
             # Predict
             model.eval()
 
-            eval_batch_y = eval_batch_y.reshape(-1, 1)
+            eval_batch_y = eval_batch_y.long().reshape(-1)
             # print(eval_batch_y.shape)
 
             if bytecode_and_sourcecode == 1:
                 batch_output, _, _ = model(eval_batch_sourcecode_x, eval_batch_bytecode_x)
                 # batch_output = torch.argmax(batch_output, dim=1, keepdim=False).float()
-                test_loss = F.binary_cross_entropy(batch_output, eval_batch_y)
+                test_loss = F.cross_entropy(batch_output, eval_batch_y)
                 # pred = output.detach().cpu().max(1, keepdim=True)[1]
             else:
                 batch_output, _, _ = model(eval_batch_bytecode_x)
                 # batch_output = torch.argmax(batch_output, dim=1, keepdim=False).float()
-                test_loss = F.binary_cross_entropy(batch_output, eval_batch_y)
+                test_loss = F.cross_entropy(batch_output, eval_batch_y)
 
-            # Append data
-            outputs.append(batch_output.data.cpu().numpy())
+            # Append data - convert logits to probabilities for metrics
+            batch_probs = torch.softmax(batch_output, dim=1)[:, 1]  # Get probability of positive class
+            outputs.append(batch_probs.data.cpu().numpy())
             targets.append(eval_batch_y.data.cpu().numpy())
 
         dict = {}
