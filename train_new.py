@@ -72,7 +72,7 @@ def main():
     # training data loader
     torch_dataset = Data.TensorDataset(train_sourcecode_x, train_bytecode_x, train_sourcecode_y)
     train_loader = Data.DataLoader(dataset=torch_dataset, batch_size=args.batch_size, shuffle=args.shuffle,
-                                   num_workers=2)
+                                   num_workers=0)
 
     #######################################  load test data  #######################################
 
@@ -101,7 +101,7 @@ def main():
     # training data loader
     torch_dataset = Data.TensorDataset(eval_sourcecode_x, eval_bytecode_x, eval_sourcecode_y)
     test_loader = Data.DataLoader(dataset=torch_dataset, batch_size=args.batch_size, shuffle=args.shuffle,
-                                  num_workers=2)
+                                  num_workers=0)
 
     cuda = args.cuda
     if cuda:
