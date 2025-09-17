@@ -3,8 +3,8 @@
 #
 #    pip-compile
 #
-numpy==1.15.4
-six==1.15.0
-torch==1.0.0
-scikit-learn==0.24.1
-scipy==1.1.0
+numpy
+six
+torch
+scikit-learn
+scipy
